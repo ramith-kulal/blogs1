@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion"; // ✅ Framer Motion
+import { motion } from "framer-motion";
 
 const Carousel = () => {
   const [isLarge, setIsLarge] = useState(() => window.innerWidth >= 1024);
@@ -9,21 +9,23 @@ const Carousel = () => {
   const [tilt, setTilt] = useState({});
   const containerRef = useRef(null);
 
-  // Fetch blogs
+  const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+  // ✅ Fetch blogs
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const blogRes = await axios.get("http://localhost:5000/api/blogs");
+        const blogRes = await axios.get(`${API_URL}/api/blogs`);
         const blogsData = blogRes.data.blogs || blogRes.data || [];
         setBlogs(blogsData.reverse());
       } catch (error) {
-        console.error("Error fetching data:", error);
+        console.error("Error fetching blogs:", error);
       }
     };
     fetchData();
-  }, []);
+  }, [API_URL]);
 
-  // Window resize
+  // ✅ Window resize listener
   useEffect(() => {
     const handleResize = () => setIsLarge(window.innerWidth >= 1024);
     window.addEventListener("resize", handleResize);
@@ -34,7 +36,7 @@ const Carousel = () => {
   const slideWidth = 100 / visibleCount;
   const duplicatedArticles = [...blogs, ...blogs, ...blogs];
 
-  // Infinite scroll
+  // ✅ Infinite scroll animation
   useEffect(() => {
     const container = containerRef.current;
     if (!container || blogs.length === 0) return;
@@ -43,7 +45,7 @@ const Carousel = () => {
     const totalWidth = (blogs.length * 100) / visibleCount;
 
     const animate = () => {
-      position += 0.007; // speed
+      position += 0.007;
       if (position >= totalWidth) position = 0;
       container.style.transform = `translateX(-${position}%)`;
       requestAnimationFrame(animate);
@@ -53,7 +55,7 @@ const Carousel = () => {
     return () => cancelAnimationFrame(frame);
   }, [isLarge, blogs, visibleCount]);
 
-  // Tilt effect
+  // ✅ Tilt effect
   const threshold = 8;
   const handleMove = (e, id) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
@@ -64,6 +66,7 @@ const Carousel = () => {
       [id]: { x: y * -threshold, y: x * threshold },
     }));
   };
+
   const handleLeave = (id) => {
     setTilt((prev) => ({ ...prev, [id]: { x: 0, y: 0 } }));
   };
@@ -84,10 +87,21 @@ const Carousel = () => {
             <div
               ref={containerRef}
               className="flex transition-transform ease-linear"
-              style={{ width: `${(duplicatedArticles.length * 100) / visibleCount}%` }}
+              style={{
+                width: `${(duplicatedArticles.length * 100) / visibleCount}%`,
+              }}
             >
               {duplicatedArticles.map((blog, index) => {
                 const rotation = tilt[blog._id] || { x: 0, y: 0 };
+
+                // ✅ Handle user image safely
+                const profilePic =
+                  blog?.userId?.profilePic && blog.userId.profilePic.trim() !== ""
+                    ? blog.userId.profilePic.startsWith("http")
+                      ? blog.userId.profilePic
+                      : `${API_URL}/${blog.userId.profilePic.replace(/\\/g, "/")}`
+                    : "https://cdn-icons-png.flaticon.com/512/847/847969.png"; // default avatar
+
                 return (
                   <motion.div
                     key={index}
@@ -112,6 +126,7 @@ const Carousel = () => {
                           className="w-full h-48 object-cover rounded-lg mb-4"
                         />
                       )}
+
                       <div className="flex items-center gap-x-4 text-xs mb-2">
                         <time className="text-gray-500">
                           {new Date(blog.createdAt).toLocaleDateString()}
@@ -120,25 +135,30 @@ const Carousel = () => {
                           {blog.category || "General"}
                         </span>
                       </div>
+
                       <div className="group relative flex-grow">
                         <h3 className="mt-3 text-lg font-semibold text-gray-900 group-hover:text-indigo-600 transition">
                           {blog.title}
                         </h3>
-                        <p className="mt-4 line-clamp-3 text-sm text-gray-600">
-                          {blog.content?.slice(0, 120) || "No content available."}
-                        </p>
+                        <p
+                          className="mt-4 line-clamp-3 text-sm text-gray-600"
+                          dangerouslySetInnerHTML={{
+                            __html:
+                              blog.content?.slice(0, 120) ||
+                              "No content available.",
+                          }}
+                        />
                       </div>
+
                       <div className="mt-8 flex items-center gap-x-4">
                         <img
-                          src={
-                            blog.userId?.profilePic
-                              ? blog.userId.profilePic.startsWith("http")
-                                ? blog.userId.profilePic
-                                : `http://localhost:5000/${blog.userId.profilePic}`
-                              : "https://via.placeholder.com/40"
-                          }
+                          src={profilePic}
                           alt={blog.userId?.name || "Author"}
                           className="w-10 h-10 rounded-full object-cover border border-gray-200"
+                          onError={(e) => {
+                            e.target.src =
+                              "https://cdn-icons-png.flaticon.com/512/847/847969.png";
+                          }}
                         />
                         <div className="text-sm">
                           <p className="font-semibold text-gray-800">

@@ -19,8 +19,10 @@ const BlogArticle = () => {
   // Fetch article data
   const fetchArticleData = async () => {
     try {
+      console.log("Fetching article...");
       setLoading(true);
       const res = await axios.get(`${API_URL}/api/blogs/${id}`);
+      console.log("Article response:", res.data);
       setArticle(res.data.article);
       setRelatedArticles(res.data.relatedArticles || []);
       setLoading(false);
@@ -34,9 +36,11 @@ const BlogArticle = () => {
   // Fetch comments for this blog
   const fetchComments = async () => {
     try {
+      console.log("Fetching comments...");
       const res = await axios.get(`${API_URL}/api/comments/blog/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      console.log("Comments fetched:", res.data);
       setComments(res.data);
     } catch (err) {
       console.error("Error fetching comments:", err);
@@ -55,14 +59,15 @@ const BlogArticle = () => {
     if (!newComment.trim()) return;
 
     try {
+      console.log("Adding comment:", newComment);
       const res = await axios.post(
         `${API_URL}/api/comments`,
         { blogId: id, text: newComment },
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      // Update comments state immediately
-      setComments((prev) => [res.data, ...prev]);
+      console.log("New comment response:", res.data);
+      setComments((prev) => [res.data, ...prev]); // add to state
       setNewComment("");
     } catch (err) {
       console.error("Error adding comment:", err);
@@ -173,6 +178,9 @@ const BlogArticle = () => {
                     <div>
                       <p className="text-gray-800 font-semibold">{comment.user?.name || "Anonymous"}</p>
                       <p className="text-gray-600 text-sm">{comment.text}</p>
+                      <small className="text-gray-400 text-xs">
+                        {comment.createdAt ? new Date(comment.createdAt).toLocaleString() : ""}
+                      </small>
                     </div>
                   </div>
                 ))

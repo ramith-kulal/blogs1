@@ -41,7 +41,7 @@ const getComments = async (req, res) => {
     const comments = await Comment.find({ blog: blogId })
       .populate("user", "name avatar") // get user info
       .sort({ createdAt: -1 });
-
+    console.log("Fetched comments:", comments);
     res.json(comments);
   } catch (err) {
     console.error(err);
