@@ -3,14 +3,15 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { FaHeart, FaBookOpen, FaSearch } from "react-icons/fa";
+import { toast } from "react-hot-toast"; // ✅ using toast for feedback
 
 export default function Article() {
   const [blogs, setBlogs] = useState([]);
   const [filtered, setFiltered] = useState([]);
   const [search, setSearch] = useState("");
   const [userId, setUserId] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [loadingLike, setLoadingLike] = useState(false);
-  const [loading, setLoading] = useState(true); // ✅ Added loading state
 
   const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -19,7 +20,7 @@ export default function Article() {
     if (user && user._id) setUserId(user._id);
   }, []);
 
-  // ✅ Fetch blogs
+  // ✅ Fetch blogs initially
   const fetchBlogs = async () => {
     try {
       setLoading(true);
@@ -33,8 +34,7 @@ export default function Article() {
       setFiltered(blogsData);
     } catch (err) {
       console.error("Error fetching blogs:", err);
-      setBlogs([]);
-      setFiltered([]);
+      toast.error("Failed to load blogs");
     } finally {
       setLoading(false);
     }
@@ -44,7 +44,7 @@ export default function Article() {
     fetchBlogs();
   }, [API_URL]);
 
-  // ✅ Search filter
+  // ✅ Filter blogs by search term
   useEffect(() => {
     const results = blogs.filter((blog) =>
       blog.title.toLowerCase().includes(search.toLowerCase())
@@ -52,27 +52,41 @@ export default function Article() {
     setFiltered(results);
   }, [search, blogs]);
 
-  // ✅ Like handler
+  // ✅ Optimistic Like Toggle (Instant UI update)
   const handleLike = async (blogId) => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
-        alert("Please log in to like blogs.");
+        toast.error("Please log in to like blogs.");
         return;
       }
 
       if (loadingLike) return;
       setLoadingLike(true);
 
+      // Instant UI update
+      setBlogs((prevBlogs) =>
+        prevBlogs.map((b) => {
+          if (b._id === blogId) {
+            const alreadyLiked = b.likes?.includes(userId);
+            const updatedLikes = alreadyLiked
+              ? b.likes.filter((id) => id !== userId)
+              : [...b.likes, userId];
+            return { ...b, likes: updatedLikes };
+          }
+          return b;
+        })
+      );
+
+      // API call
       await axios.put(
         `${API_URL}/api/blogs/like/${blogId}`,
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
-
-      await fetchBlogs();
     } catch (err) {
       console.error("Error liking blog:", err);
+      toast.error("Something went wrong while liking");
     } finally {
       setLoadingLike(false);
     }
@@ -83,7 +97,7 @@ export default function Article() {
     return blog.likes.some((id) => id.toString() === userId.toString());
   };
 
-  // ✅ Skeleton loader component
+  // ✅ Skeleton loader
   const SkeletonCard = () => (
     <div className="bg-white rounded-2xl shadow-md overflow-hidden animate-pulse">
       <div className="w-full h-52 bg-gray-200"></div>
@@ -160,7 +174,7 @@ export default function Article() {
                       className="flex items-center gap-1 focus:outline-none"
                     >
                       <FaHeart
-                        className={`text-2xl transition-transform ${
+                        className={`text-2xl transition-transform duration-200 ${
                           isLikedByUser(blog)
                             ? "text-pink-500 scale-110"
                             : "text-gray-400 hover:text-pink-400"

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import axios from "axios";
+import toast, { Toaster } from "react-hot-toast";
 
 const CreateBlog = ({ userData, setActiveTab }) => {
   const [title, setTitle] = useState("");
@@ -12,15 +13,14 @@ const CreateBlog = ({ userData, setActiveTab }) => {
   const [image, setImage] = useState(null);
   const [preview, setPreview] = useState(null);
   const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(false); // loading state
+  const [loading, setLoading] = useState(false);
 
   const quillRef = useRef(null);
 
-  // Load JWT token on mount
   useEffect(() => {
     const storedToken = localStorage.getItem("token");
     if (!storedToken) {
-      alert("You must be logged in to publish a blog.");
+      toast.error("You must be logged in to publish a blog.");
       return;
     }
     setToken(storedToken);
@@ -33,7 +33,6 @@ const CreateBlog = ({ userData, setActiveTab }) => {
     },
   };
 
-  // Image preview
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -41,7 +40,6 @@ const CreateBlog = ({ userData, setActiveTab }) => {
     setPreview(URL.createObjectURL(file));
   };
 
-  // Insert table in editor
   const insertTable = () => {
     const rows = parseInt(prompt("Number of rows", "2"));
     const cols = parseInt(prompt("Number of columns", "2"));
@@ -76,21 +74,20 @@ const CreateBlog = ({ userData, setActiveTab }) => {
     },
   };
 
-  // Submit blog
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!title || !category || !content || !author || !publishDate) {
-      alert("Please fill all required fields!");
+      toast.error("Please fill all required fields!");
       return;
     }
 
     if (!token) {
-      alert("You must be logged in to publish a blog.");
+      toast.error("You must be logged in to publish a blog.");
       return;
     }
 
-    setLoading(true); // start loading
+    setLoading(true);
 
     try {
       const formData = new FormData();
@@ -107,12 +104,10 @@ const CreateBlog = ({ userData, setActiveTab }) => {
         axiosConfig
       );
 
-      alert("🎉 Blog published successfully!");
+      toast.success("🎉 Blog published successfully!");
 
-      // Switch dashboard tab
       if (setActiveTab) setActiveTab("published-blogs");
 
-      // Reset form
       setTitle("");
       setCategory("");
       setContent("");
@@ -123,18 +118,21 @@ const CreateBlog = ({ userData, setActiveTab }) => {
     } catch (err) {
       console.error(err.response?.data || err);
       if (err.response?.status === 401) {
-        alert("Unauthorized! Please login again.");
+        toast.error("Unauthorized! Please login again.");
         localStorage.removeItem("token");
       } else {
-        alert(err.response?.data?.message || "Error publishing blog. Try again!");
+        toast.error(err.response?.data?.message || "Error publishing blog. Try again!");
       }
     } finally {
-      setLoading(false); // stop loading
+      setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-gray-50 flex justify-center py-10 px-4">
+      {/* Toast container — visible only in this component */}
+      <Toaster position="top-right" reverseOrder={false} />
+
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-4xl bg-white rounded-2xl shadow-lg p-6 space-y-6"
@@ -212,7 +210,7 @@ const CreateBlog = ({ userData, setActiveTab }) => {
 
         <button
           type="submit"
-          disabled={loading} // disable during loading
+          disabled={loading}
           className={`w-full py-2 rounded-lg font-semibold text-white transition ${
             loading ? "bg-gray-400 cursor-not-allowed" : "bg-indigo-500 hover:bg-indigo-600"
           }`}

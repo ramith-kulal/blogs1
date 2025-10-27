@@ -93,7 +93,7 @@ const BlogArticle = () => {
               {article?.title || "Blog Title"}
             </h1>
             <p className="text-gray-200 text-base md:text-lg max-w-2xl">
-              {article?.subtitle || "Blog subtitle goes here."}
+              
             </p>
           </div>
         </section>
